@@ -12,7 +12,9 @@ import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
 
 class DecisionRepository(
-    private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance()
+    private val firestore: FirebaseFirestore? = runCatching {
+        FirebaseFirestore.getInstance()
+    }.getOrNull()
 ) {
     companion object {
         private const val COLECAO_CATEGORIAS = "categorias"
@@ -22,21 +24,17 @@ class DecisionRepository(
         private const val TIMEOUT_FIRESTORE_MS = 5000L
     }
 
-    // Cache em memória da última leitura (RNF21)
     private var cacheCategorias: List<Categoria>? = null
     private val cacheCategoriasCompletas = mutableMapOf<String, CategoriaCompleta>()
 
     var usandoFallbackLocal: Boolean = false
         private set
 
-    /**
-     * Carrega a lista de categorias do Firestore ordenadas por [Categoria.ordem].
-     * Em caso de falha de rede ou coleção vazia, retorna fallback local em memória.
-     */
     suspend fun carregarCategorias(): Result<List<Categoria>> {
+        val db = firestore ?: return usarFallbackCategorias()
         return try {
             val snapshot = withTimeout(TIMEOUT_FIRESTORE_MS) {
-                firestore.collection(COLECAO_CATEGORIAS)
+                db.collection(COLECAO_CATEGORIAS)
                     .get()
                     .await()
             }
@@ -57,14 +55,11 @@ class DecisionRepository(
         }
     }
 
-    /**
-     * Carrega uma categoria completa: categoria, 5 critérios ordenados, 4 produtos e 20 valores.
-     * Em caso de falha de rede ou dados incompletos no Firestore, aciona o fallback local.
-     */
     suspend fun carregarCategoriaCompleta(categoriaId: String): Result<CategoriaCompleta> {
+        val db = firestore ?: return usarFallbackCategoriaCompleta(categoriaId)
         return try {
             withTimeout(TIMEOUT_FIRESTORE_MS) {
-                val docCategoria = firestore.collection(COLECAO_CATEGORIAS)
+                val docCategoria = db.collection(COLECAO_CATEGORIAS)
                     .document(categoriaId)
                     .get()
                     .await()
@@ -72,7 +67,7 @@ class DecisionRepository(
                 val categoria = mapearCategoria(docCategoria)
                     ?: return@withTimeout usarFallbackCategoriaCompleta(categoriaId)
 
-                val snapCriterios = firestore.collection(COLECAO_CRITERIOS)
+                val snapCriterios = db.collection(COLECAO_CRITERIOS)
                     .whereEqualTo("categoriaId", categoriaId)
                     .get()
                     .await()
@@ -81,7 +76,7 @@ class DecisionRepository(
                     .mapNotNull { mapearCriterio(it) }
                     .sortedBy { it.ordem }
 
-                val snapProdutos = firestore.collection(COLECAO_PRODUTOS)
+                val snapProdutos = db.collection(COLECAO_PRODUTOS)
                     .whereEqualTo("categoriaId", categoriaId)
                     .get()
                     .await()
@@ -95,7 +90,7 @@ class DecisionRepository(
                 }
 
                 val produtosIds = produtos.map { it.id }
-                val snapValores = firestore.collection(COLECAO_VALORES)
+                val snapValores = db.collection(COLECAO_VALORES)
                     .whereIn("produtoId", produtosIds)
                     .get()
                     .await()
@@ -123,39 +118,36 @@ class DecisionRepository(
         }
     }
 
-    /**
-     * Popula o Firestore automaticamente com as 2 categorias, 10 critérios, 8 produtos e 40 valores
-     * caso a coleção "categorias" ainda esteja vazia. Útil para preparar a demonstração ao vivo.
-     */
     suspend fun popularFirestoreSeVazio(): Result<Boolean> {
+        val db = firestore ?: return Result.success(false)
         return try {
             val existentes = withTimeout(TIMEOUT_FIRESTORE_MS) {
-                firestore.collection(COLECAO_CATEGORIAS).limit(1).get().await()
+                db.collection(COLECAO_CATEGORIAS).limit(1).get().await()
             }
             if (!existentes.isEmpty) {
                 return Result.success(false)
             }
 
-            val batch = firestore.batch()
+            val batch = db.batch()
 
             for (cat in DadosLocaisFallback.categorias) {
-                val ref = firestore.collection(COLECAO_CATEGORIAS).document(cat.id)
+                val ref = db.collection(COLECAO_CATEGORIAS).document(cat.id)
                 batch.set(ref, cat)
             }
 
             for (crit in DadosLocaisFallback.criterios) {
-                val ref = firestore.collection(COLECAO_CRITERIOS).document(crit.id)
+                val ref = db.collection(COLECAO_CRITERIOS).document(crit.id)
                 batch.set(ref, crit)
             }
 
             for (prod in DadosLocaisFallback.produtos) {
-                val ref = firestore.collection(COLECAO_PRODUTOS).document(prod.id)
+                val ref = db.collection(COLECAO_PRODUTOS).document(prod.id)
                 batch.set(ref, prod)
             }
 
             for (valor in DadosLocaisFallback.valores) {
                 val docId = "${valor.produtoId}_${valor.criterioId}"
-                val ref = firestore.collection(COLECAO_VALORES).document(docId)
+                val ref = db.collection(COLECAO_VALORES).document(docId)
                 batch.set(ref, valor)
             }
 
