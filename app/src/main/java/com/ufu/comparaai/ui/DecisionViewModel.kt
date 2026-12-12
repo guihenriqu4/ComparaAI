@@ -230,7 +230,9 @@ class DecisionViewModel(
             }
         }
         val tipos = state.criterios.map { it.tipo }.toTypedArray()
-        val resTopsis = topsisEngine.calcularTOPSIS(matriz4x5, ahp.pesos, tipos)
+        // Mantém o vínculo entre cada linha da matriz e o produto de origem.
+        val produtoIds = state.produtos.map { it.id }.toTypedArray()
+        val resTopsis = topsisEngine.calcularTOPSIS(matriz4x5, ahp.pesos, tipos, produtoIds)
 
         _uiState.update { it.copy(resultadoTopsis = resTopsis) }
         onSucesso()
