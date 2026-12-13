@@ -1,15 +1,21 @@
 package com.ufu.comparaai.ui.screens
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.ufu.comparaai.R
 import com.ufu.comparaai.ui.AvaliacaoUiState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BarChart
@@ -17,6 +23,39 @@ import androidx.compose.material.icons.filled.Laptop
 import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.ui.text.style.TextAlign
 import kotlinx.coroutines.delay
+
+@DrawableRes
+private fun drawableProdutoPorId(produtoId: String): Int? = when (produtoId) {
+    "nb_p1" -> R.drawable.nb_p1
+    "nb_p2" -> R.drawable.nb_p2
+    "nb_p3" -> R.drawable.nb_p3
+    "nb_p4" -> R.drawable.nb_p4
+    "sp_p1" -> R.drawable.sp_p1
+    "sp_p2" -> R.drawable.sp_p2
+    "sp_p3" -> R.drawable.sp_p3
+    "sp_p4" -> R.drawable.sp_p4
+    else -> null
+}
+
+@Composable
+private fun FotoProduto(
+    produtoId: String,
+    fotoUrl: String,
+    descricao: String,
+    modifier: Modifier = Modifier
+) {
+    val resId = drawableProdutoPorId(produtoId)
+    if (resId != null) {
+        Image(
+            painter = painterResource(id = resId),
+            contentDescription = descricao,
+            modifier = modifier.clip(RoundedCornerShape(8.dp)),
+            contentScale = ContentScale.Fit
+        )
+    } else {
+        FotoRemota(fotoUrl, descricao, modifier)
+    }
+}
 
 @Composable
 fun T01SplashScreen(onTimeout: () -> Unit) {
@@ -68,7 +107,7 @@ fun T03ProdutosScreen(uiState: AvaliacaoUiState, onVoltar: () -> Unit, onDetalhe
         uiState.produtos.forEach { p ->
             Cartao {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    FotoRemota(p.fotoUrl, p.nome, Modifier.size(88.dp))
+                    FotoProduto(p.id, p.fotoUrl, p.nome, Modifier.size(88.dp))
                     Column {
                         Titulo(p.nome)
                         Legenda("${p.fabricante} · ${p.modelo}")
@@ -86,7 +125,7 @@ fun T04DetalhesProdutoScreen(uiState: AvaliacaoUiState, produtoId: String?, onVo
         if (p == null) {
             Legenda("Produto não encontrado.")
         } else {
-            Cartao { FotoRemota(p.fotoUrl, p.nome, Modifier.fillMaxWidth().height(180.dp)) }
+            Cartao { FotoProduto(p.id, p.fotoUrl, p.nome, Modifier.fillMaxWidth().height(180.dp)) }
             Text(p.nome, fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
             Text(p.modelo)
             Legenda("Fabricante: ${p.fabricante}")

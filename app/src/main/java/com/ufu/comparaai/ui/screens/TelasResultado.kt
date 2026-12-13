@@ -49,7 +49,12 @@ fun T08RankingScreen(
                 Legenda("d+ = ${r.dMais.br()}    d- = ${r.dMenos.br()}")
             }
         }
-        Legenda("Quanto maior o CCi, melhor a classificação.")
+        Cartao(cor = Color(0xFFF4F6FA), borda = Borda) {
+            Text("Como interpretar os indicadores", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+            Legenda("• CCi (0 a 1): pontuação final de proximidade com a escolha ideal — quanto maior, melhor.")
+            Legenda("• d+: distância do produto até o melhor cenário possível — quanto menor, melhor.")
+            Legenda("• d-: distância do produto até o pior cenário possível — quanto maior, melhor.")
+        }
         BotaoPrimario("Ver detalhes do produto", { primeiro?.let { onDetalhesProduto(it.produtoId) } }, primeiro != null)
         BotaoSecundario("Detalhamento dos resultados", onDetalhamento)
         BotaoSecundario("Nova avaliação", onNovaAvaliacao)
