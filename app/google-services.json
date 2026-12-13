@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "492489158648",
+    "project_id": "comparaai-20b19",
+    "storage_bucket": "comparaai-20b19.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:492489158648:android:a60d4589c479f856df300d",
+        "android_client_info": {
+          "package_name": "com.ufu.comparaai"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBpMOsf3wANT0mZWFCE3-78HFIz0X7VC00"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
